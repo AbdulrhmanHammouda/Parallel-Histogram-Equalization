@@ -1,0 +1,34 @@
+# Build outputs & binaries
+build/
+bin/
+out/
+*.exe
+*.out
+*.o
+*.obj
+*.pdb
+*.ilk
+*.dll
+*.so
+*.lib
+*.a
+
+# Generated output images (keep folder tracked via .gitkeep)
+data/output/*
+!data/output/.gitkeep
+
+# IDE / Editor folders
+.vs/
+.vscode/
+.idea/
+*.vcxproj.user
+*.suo
+*.sln.docstates
+x64/
+Debug/
+Release/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
