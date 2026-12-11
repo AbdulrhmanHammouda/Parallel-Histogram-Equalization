@@ -19,14 +19,16 @@ Before measuring speed, verify **exact correctness** on every implementation:
 
 ## 2. Dynamic Input Size Matrix
 
-Test across a wide variety of image resolutions so parallel speedup vs communication overhead is clearly visible:
+Test across the curated dataset defined in [PLAN.md](PLAN.md) (`USC-SIPI` + `imagecompression.info` 8-bit Grayscale Set + Course Drive images) so parallel speedup vs communication overhead is clearly visible:
 
-| Size Category | Example Resolution | Total Pixels | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Small** | ~512 × 512 | ~0.26M | Highlights parallel/MPI startup overhead |
-| **Medium** | ~1920 × 1080 (Full HD) | ~2.07M | Standard real-world image |
-| **Large** | ~3840 × 2160 (4K) | ~8.29M | Clear parallel speedup |
-| **Extra Large** | ~7680 × 4320 (8K) or larger | ~33.18M+ | Stress-test scalability & memory bandwidth |
+| Size Category | Dataset Image | Resolution | Total Pixels | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| **Small** | Course Drive / USC-SIPI `512×512` | `512 × 512` | ~0.26M | Highlights parallel/MPI startup overhead |
+| **Small-Med** | USC-SIPI `5.3.01` | `1024 × 1024` | ~1.05M | Crossover point where parallelism starts helping |
+| **Medium** | `leaves_iso_200` (imagecompression.info) | `3008 × 2000` | ~6.02M | Standard high-res real-world image |
+| **Large (Low-Contrast / Odd)** | `nightshot_iso_100` / `bridge` | `3136 × 2352` / `2749 × 4049` | ~7.38M / ~11.13M | Visual report showcase & non-divisible MPI chunks |
+| **Extra-Large** | `big_tree` (imagecompression.info) | `6088 × 4550` | ~27.70M | Strong OpenMP & MPI scalability |
+| **Mega-Scale** | `big_building` (imagecompression.info) | `7216 × 5412` | ~39.05M | Stress-test scalability & memory bandwidth |
 
 ---
 

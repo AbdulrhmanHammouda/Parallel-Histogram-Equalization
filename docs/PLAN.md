@@ -31,7 +31,39 @@ Histogram equalization enhances the contrast of a grayscale image (pixel intensi
 
 ---
 
-## 3. Parallel Design Considerations (Discussion Points for the Team)
+## 3. Selected Dataset
+
+To satisfy the course requirements (**dynamic input sizes**, **variety of inputs**, and **clear visual contrast enhancement**), we will use a combined two-tier grayscale dataset (plus any sample images provided in the course Drive):
+
+### Tier A — Primary High-Resolution Benchmark Set: `imagecompression.info` (8-bit Grayscale Set)
+- **Source:** https://imagecompression.info/test_images/ (*"Gray 8-bit"* package, ~103 MB total, 15 native 8-bit grayscale images, no login required).
+- **Why chosen:**
+  - Native **8-bit grayscale (`0..255`)** matching the exact problem specification.
+  - Wide range of **real high-resolution & odd/non-power-of-two dimensions** (up to **39 million pixels**), ideal for testing dynamic input sizes, uneven MPI chunks ($N \bmod P \neq 0$), and measuring real OpenMP/MPI speedup.
+  - Includes low-contrast/dark scenes (e.g., `nightshot_iso_100`, `cathedral`) that clearly demonstrate contrast enhancement in report screenshots.
+
+### Tier B — Small Baseline & Classic Academic Set: USC-SIPI Image Database + Course Drive Images
+- **Source:** https://sipi.usc.edu/database/database.php?volume=misc (*Miscellaneous* & *Aerials* monochrome volumes) + course Drive sample images (e.g., Einstein).
+- **Why chosen:** Industry-standard `256×256`, `512×512`, and `1024×1024` grayscale images for fast correctness testing, debugging, and demonstrating parallel/MPI startup overhead on small inputs.
+
+### Curated Test Subset (Place in `data/input/`)
+
+| Size Tier | Image | Source | Resolution ($W \times H$) | Total Pixels | Testing Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Tiny (Unit Test)** | 4×4 Matrix | Project Spec | `4 × 4` | `16` | Hand-verified exact correctness |
+| **Small** | Course sample (e.g., Einstein) / USC-SIPI `512×512` | Drive / USC-SIPI | `512 × 512` | `0.26M` | Visual baseline & parallel overhead check |
+| **Small-Med** | USC-SIPI `1024×1024` (e.g., `5.3.01` Man) | USC-SIPI | `1024 × 1024` | `1.05M` | Transition point from overhead to speedup |
+| **Medium** | `flower_foveon` / `leaves_iso_200` | imagecompression.info | `2268 × 1512` / `3008 × 2000` | `3.43M` / `6.02M` | Real-world HD/2K workload |
+| **Large (Low Contrast)** | `nightshot_iso_100` | imagecompression.info | `3136 × 2352` | `7.38M` | Strong visual before/after for report screenshots |
+| **Large (Odd Dims)** | `bridge` | imagecompression.info | `2749 × 4049` | `11.13M` | Odd/prime-like dims to stress uneven MPI scatter/gather |
+| **Extra-Large** | `big_tree` | imagecompression.info | `6088 × 4550` | `27.70M` | High-load scalability benchmark |
+| **Mega-Scale** | `big_building` | imagecompression.info | `7216 × 5412` | `39.05M` | Peak speedup & memory-bandwidth benchmark |
+
+> **Storage Note:** Convert downloaded TIFF/PNG files to whatever unified grayscale format our `common/` I/O module uses (e.g., PGM or PNG), and avoid committing massive raw/output duplicates to Git (keep `data/output/` gitignored).
+
+---
+
+## 4. Parallel Design Considerations (Discussion Points for the Team)
 
 ### Shared Interface (`common/`)
 Agree on these on **Day 1** so all three implementations plug into the same I/O and testing flow:
@@ -53,7 +85,7 @@ Agree on these on **Day 1** so all three implementations plug into the same I/O 
 
 ---
 
-## 4. Suggested Team Role Division (3–5 Members)
+## 5. Suggested Team Role Division (3–5 Members)
 
 > Teams with more than 5 members require prior instructor approval.
 
@@ -69,7 +101,7 @@ Agree on these on **Day 1** so all three implementations plug into the same I/O 
 
 ---
 
-## 5. Timeline & Milestones (Dec 11 – Dec 19, 2026)
+## 6. Timeline & Milestones (Dec 11 – Dec 19, 2026)
 
 | Dates | Phase | Goals & Exit Criteria |
 | :--- | :--- | :--- |
