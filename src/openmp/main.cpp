@@ -1,4 +1,6 @@
+#include <chrono>
 #include <cmath>
+#include <iomanip>
 #include <iostream>
 #include <string>
 #include <omp.h>
@@ -97,14 +99,24 @@ int main(int argc, char* argv[]) {
     }
 
     GrayImage output;
+    output.width = input.width;
+    output.height = input.height;
+    output.pixels.resize(static_cast<std::size_t>(input.totalPixels()));
+
+    auto startTime = std::chrono::steady_clock::now();
     equalizeHistogramOpenMP(input, output);
+    auto endTime = std::chrono::steady_clock::now();
+    double elapsedMs = std::chrono::duration<double, std::milli>(endTime - startTime).count();
 
     if (!saveGrayscaleImage(outputPath, output)) {
         return 1;
     }
 
-    std::cout << "Loaded " << input.width << "x" << input.height
-              << " (" << input.totalPixels() << " pixels) using "
-              << numThreads << " thread(s).\n";
+    std::cout << "Image:   " << input.width << " x " << input.height
+              << " (" << input.totalPixels() << " pixels)\n"
+              << "Threads: " << numThreads << "\n"
+              << "Time:    " << std::fixed << std::setprecision(3)
+              << elapsedMs << " ms\n"
+              << "Output:  " << outputPath << "\n";
     return 0;
 }
