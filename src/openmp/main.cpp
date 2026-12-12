@@ -1,13 +1,68 @@
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <omp.h>
 
 #include "../../common/image_io.h"
 
+constexpr int GRAY_LEVELS = 256;
+
 void equalizeHistogramOpenMP(const GrayImage& input, GrayImage& output) {
+    const long long totalPixels = input.totalPixels();
     output.width = input.width;
     output.height = input.height;
-    output.pixels = input.pixels;
+    output.pixels.resize(static_cast<std::size_t>(totalPixels));
+
+    if (totalPixels == 0) {
+        return;
+    }
+
+    const unsigned char* inData = input.pixels.data();
+    unsigned char* outData = output.pixels.data();
+
+    // Step 1: Build the 256-bin histogram in parallel using thread-local bins
+    long long histogram[GRAY_LEVELS] = {0};
+
+    #pragma omp parallel
+    {
+        long long localHist[GRAY_LEVELS] = {0};
+
+        #pragma omp for schedule(static)
+        for (long long i = 0; i < totalPixels; ++i) {
+            localHist[inData[i]]++;
+        }
+
+        #pragma omp critical
+        {
+            for (int level = 0; level < GRAY_LEVELS; ++level) {
+                histogram[level] += localHist[level];
+            }
+        }
+    }
+
+    // Steps 2-4: Compute probability, cumulative probability (CDF), and lookup table
+    // Only 256 bins, so keeping this sequential avoids unnecessary parallel overhead
+    double cdf[GRAY_LEVELS] = {0.0};
+    unsigned char lut[GRAY_LEVELS] = {0};
+    double runningSum = 0.0;
+
+    for (int level = 0; level < GRAY_LEVELS; ++level) {
+        double probability = static_cast<double>(histogram[level]) /
+                             static_cast<double>(totalPixels);
+        runningSum += probability;
+        cdf[level] = runningSum;
+
+        int mapped = static_cast<int>(std::floor(cdf[level] * 255.0));
+        if (mapped < 0) mapped = 0;
+        if (mapped > 255) mapped = 255;
+        lut[level] = static_cast<unsigned char>(mapped);
+    }
+
+    // Step 5: Map each pixel to its new equalized intensity in parallel
+    #pragma omp parallel for schedule(static)
+    for (long long i = 0; i < totalPixels; ++i) {
+        outData[i] = lut[inData[i]];
+    }
 }
 
 int main(int argc, char* argv[]) {
