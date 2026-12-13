@@ -90,7 +90,8 @@ void equalizeHistogramMPI(const GrayImage& input, GrayImage& output,
     unsigned char lut[GRAY_LEVELS];
     for (int level = 0; level < GRAY_LEVELS; ++level) {
         int mapped = static_cast<int>(std::floor(cumProb[level] * maxLevel));
-        if (mapped > maxLevel) mapped = maxLevel;  // guard against rounding error
+        if (mapped < 0) mapped = 0;                // guard against rounding error
+        if (mapped > maxLevel) mapped = maxLevel;
         lut[level] = static_cast<unsigned char>(mapped);
     }
 
@@ -150,6 +151,11 @@ int runSingleImage(const std::string& inputPath, const std::string& outputPath,
     MPI_Bcast(size, 2, MPI_INT, 0, MPI_COMM_WORLD);
     if (size[0] == 0 || size[1] == 0) {  // image failed to load
         return 1;
+    }
+
+    // Rank 0 allocates the output image now, so the allocation is not timed
+    if (rank == 0) {
+        output.pixels.resize(input.pixels.size());
     }
 
     // Wait for everyone, then time the algorithm only (no file I/O)

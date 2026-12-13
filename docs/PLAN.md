@@ -46,7 +46,7 @@ Every implementation must pass this exact hand-calculated test before benchmarki
 
 - [ ] **Sequential version** implemented in `src/sequential/`
 - [x] **OpenMP version** implemented in `src/openmp/main.cpp` (with shared `common/image_io.h` & `common/histogram_plot.h`)
-- [ ] **MPI version** implemented in `src/mpi/`
+- [x] **MPI version** implemented in `src/mpi/`
 - [ ] **Dynamic input size:** All three versions accept arbitrary image dimensions/files at runtime (no hardcoded width/height).
 - [ ] **Dynamic threads / processes:**
   - OpenMP accepts thread count dynamically (CLI argument or `OMP_NUM_THREADS`).
