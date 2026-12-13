@@ -4,22 +4,48 @@
 
 Histogram equalization enhances the contrast of a grayscale image (pixel intensities in `0..255`) by redistributing pixel intensities more uniformly across the intensity range.
 
-### Core Algorithm Pipeline (5 Stages)
-1. **Histogram Computation:** Count the frequency of each pixel intensity (`0..255`, 256 bins) across all $N = W \times H$ pixels.
-2. **Probability Distribution (PMF):** Divide each bin count by total pixels $N$:
-   $$p(i) = \frac{\text{count}(i)}{N}$$
-3. **Cumulative Probability (CDF):** Compute the prefix sum of probabilities across all 256 intensity levels:
-   $$\text{cdf}(i) = \sum_{k=0}^{i} p(k)$$
-4. **Intensity Mapping (Lookup Table):** Scale each cumulative probability to the target range (`0..255`) and floor-round:
-   $$\text{map}(i) = \lfloor \text{cdf}(i) \times 255 \rfloor$$
-5. **Image Transformation:** Replace every pixel intensity `x` in the input image with `map(x)` to produce the output image.
+### Exact 5-Step Algorithm Pipeline (From Project Specification)
+
+All three implementations (**Sequential**, **OpenMP**, and **MPI**) must follow these exact 5 steps so they produce identical outputs:
+
+1. **Step 1 — Count Pixel Intensities (Histogram):**
+   Count the total number of pixels associated with each pixel intensity (`0..255` for 8-bit grayscale, or `1..8` in the small worked example).
+2. **Step 2 — Calculate Probability of Each Intensity:**
+   - Total number of pixels: $N = W \times H$
+   - Probability of each intensity $i$:
+     $$p(i) = \frac{\text{no. pixels}(i)}{N}$$
+3. **Step 3 — Calculate Cumulative Probability (CDF):**
+   Compute the running prefix sum across all intensity levels:
+   $$\text{Cum.Prob}(i) = \sum_{k=0}^{i} p(k)$$
+4. **Step 4 — Scale to Target Intensity Range & Floor Round:**
+   Multiply cumulative probability by the target maximum intensity $M$ (`20` in the 4×4 spec example; `255` for standard 8-bit grayscale images) and apply **floor rounding**:
+   $$\text{LUT}(i) = \lfloor \text{Cum.Prob}(i) \times M \rfloor$$
+5. **Step 5 — Generate Final Output Image:**
+   Replace every pixel intensity `x` in the input image with `LUT(x)`.
+
+#### Worked 4×4 Spec Verification Reference ($M = 20$)
+Every implementation must pass this exact hand-calculated test before benchmarking:
+- **Input (`4×4`, values `1..8`):**
+  `[[3, 2, 4, 5], [7, 7, 8, 2], [3, 1, 2, 3], [5, 4, 6, 7]]`
+- **Intermediate Table:**
+
+| Intensity | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **No. Pixels** | 1 | 3 | 3 | 2 | 2 | 1 | 3 | 1 | 0 | 0 |
+| **Probability** | 0.0625 | 0.1875 | 0.1875 | 0.125 | 0.125 | 0.0625 | 0.1875 | 0.0625 | 0 | 0 |
+| **Cum.Prob.** | 0.0625 | 0.25 | 0.4375 | 0.5625 | 0.6875 | 0.75 | 0.9375 | 1 | 1 | 1 |
+| **Cum.Prob. × 20** | 1.25 | 5 | 8.75 | 11.25 | 13.75 | 15 | 18.75 | 20 | 20 | 20 |
+| **Floor Round** | 1 | 5 | 8 | 11 | 13 | 15 | 18 | 20 | 20 | 20 |
+
+- **Expected Final Output (`4×4`, scaled to `1..20`):**
+  `[[8, 5, 11, 13], [18, 18, 20, 5], [8, 1, 5, 8], [13, 11, 15, 18]]`
 
 ---
 
 ## 2. Compulsory Requirements Checklist
 
 - [ ] **Sequential version** implemented in `src/sequential/`
-- [ ] **OpenMP version** implemented in `src/openmp/`
+- [x] **OpenMP version** implemented in `src/openmp/main.cpp` (with shared `common/image_io.h` & `common/histogram_plot.h`)
 - [ ] **MPI version** implemented in `src/mpi/`
 - [ ] **Dynamic input size:** All three versions accept arbitrary image dimensions/files at runtime (no hardcoded width/height).
 - [ ] **Dynamic threads / processes:**
@@ -46,42 +72,41 @@ To satisfy the course requirements (**dynamic input sizes**, **variety of inputs
 - **Source:** https://sipi.usc.edu/database/database.php?volume=misc (*Miscellaneous* & *Aerials* monochrome volumes) + course Drive sample images (e.g., Einstein).
 - **Why chosen:** Industry-standard `256×256`, `512×512`, and `1024×1024` grayscale images for fast correctness testing, debugging, and demonstrating parallel/MPI startup overhead on small inputs.
 
-### Curated Test Subset (Place in `data/input/`)
+### Curated Test Subset (Stored in `data/input/`)
 
-| Size Tier | Image | Source | Resolution ($W \times H$) | Total Pixels | Testing Purpose |
+| Size Tier | File in `data/input/` | Source | Resolution ($W \times H$) | Total Pixels | Testing Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Tiny (Unit Test)** | 4×4 Matrix | Project Spec | `4 × 4` | `16` | Hand-verified exact correctness |
-| **Small** | Course sample (e.g., Einstein) / USC-SIPI `512×512` | Drive / USC-SIPI | `512 × 512` | `0.26M` | Visual baseline & parallel overhead check |
-| **Small-Med** | USC-SIPI `1024×1024` (e.g., `5.3.01` Man) | USC-SIPI | `1024 × 1024` | `1.05M` | Transition point from overhead to speedup |
-| **Medium** | `flower_foveon` / `leaves_iso_200` | imagecompression.info | `2268 × 1512` / `3008 × 2000` | `3.43M` / `6.02M` | Real-world HD/2K workload |
-| **Large (Low Contrast)** | `nightshot_iso_100` | imagecompression.info | `3136 × 2352` | `7.38M` | Strong visual before/after for report screenshots |
-| **Large (Odd Dims)** | `bridge` | imagecompression.info | `2749 × 4049` | `11.13M` | Odd/prime-like dims to stress uneven MPI scatter/gather |
-| **Extra-Large** | `big_tree` | imagecompression.info | `6088 × 4550` | `27.70M` | High-load scalability benchmark |
-| **Mega-Scale** | `big_building` | imagecompression.info | `7216 × 5412` | `39.05M` | Peak speedup & memory-bandwidth benchmark |
+| **Tiny (Unit Test)** | In-memory 4×4 Matrix | Project Spec | `4 × 4` | `16` | Exact 5-step hand-verified spec test (`1..8 → 1..20`) |
+| **Spec Portrait** | `00_einstein.png` | Project Spec / User Upload | `227 × 222` | `0.05M` | Flagship visual before/after comparison for report |
+| **Small** | `01_clock_256x256.png` | USC-SIPI (`5.1.12`) | `256 × 256` | `0.07M` | Small-input parallel startup overhead check |
+| **Small** | `02_couple_512x512.png` | USC-SIPI (`5.2.08`) | `512 × 512` | `0.26M` | Classic 512×512 academic baseline |
+| **Small-Med** | `03_man_1024x1024.png` | USC-SIPI (`5.3.01`) | `1024 × 1024` | `1.05M` | Crossover point from overhead to speedup |
+| **Medium** | `04_flower_2268x1512.png` | imagecompression.info | `2268 × 1512` | `3.43M` | Low-contrast real-world HD/2K workload |
+| **Medium** | `05_leaves_3008x2000.png` | imagecompression.info | `3008 × 2000` | `6.02M` | High-res real-world workload |
+| **Large (Low Contrast)** | `06_nightshot_3136x2352.png` | imagecompression.info | `3136 × 2352` | `7.38M` | Strong visual before/after for report screenshots |
+| **Large (Odd Dims)** | `07_bridge_2749x4049.png` | imagecompression.info | `2749 × 4049` | `11.13M` | Odd dimensions to stress uneven MPI scatter/gather |
+| **Extra-Large** | `08_big_tree_6088x4550.png` | imagecompression.info | `6088 × 4550` | `27.70M` | High-load scalability benchmark |
+| **Mega-Scale** | `09_big_building_7216x5412.png` | imagecompression.info | `7216 × 5412` | `39.05M` | Peak speedup & memory-bandwidth benchmark |
 
-> **Storage Note:** Convert downloaded TIFF/PNG files to whatever unified grayscale format our `common/` I/O module uses (e.g., PGM or PNG), and avoid committing massive raw/output duplicates to Git (keep `data/output/` gitignored).
+> **Storage Note:** Downloaded images are stored as unified 8-bit grayscale PNGs in `data/input/`. Each algorithm writes its outputs into its own divided folder (`data/output/sequential/`, `data/output/openmp/`, `data/output/mpi/`), each containing `images/`, `histograms/`, and `comparisons/`. Ten curated showcase samples (inputs + all three OpenMP output types) are tracked in Git; the remaining large benchmark images remain local.
 
 ---
 
-## 4. Parallel Design Considerations (Discussion Points for the Team)
+## 4. Mapping the 5 Steps Across Sequential, OpenMP, and MPI
 
-### Shared Interface (`common/`)
-Agree on these on **Day 1** so all three implementations plug into the same I/O and testing flow:
-- Which image I/O method to use (course Drive template, `stb_image`, OpenCV, or PGM).
-- Standard grayscale buffer layout (e.g., flat 1D array of unsigned 8-bit pixels of size `width * height`).
-- Consistent CLI interface across all executables (e.g., input path, output path, thread count where applicable).
-- Shared verification check (compare output buffer against Sequential reference).
+### Shared Interface (`common/image_io.h`) — Ready
+- Loads PNG/JPG/BMP/PGM directly into a flat 1D 8-bit grayscale `GrayImage` buffer (`width`, `height`, `pixels`).
+- Saves equalized outputs to PNG/BMP/JPG/PGM so Sequential, OpenMP, and MPI share identical I/O.
 
-### OpenMP (`src/openmp/`)
-- **Stage 1 (Histogram):** Avoid race conditions and false sharing when multiple threads update the 256-bin histogram (compare thread-local/private histograms merged at the end vs atomic updates).
-- **Stages 2–4 (PMF, CDF, LUT):** Only 256 bins — tiny workload; keep sequential to avoid parallel overhead.
-- **Stage 5 (Pixel Mapping):** Embarrassingly parallel across all $W \times H$ pixels; evaluate scheduling policies (`static`, `dynamic`, `guided`) if relevant.
+### Step-by-Step Execution Strategy
 
-### MPI (`src/mpi/`)
-- **Distribution:** Root process (`rank 0`) loads the image, broadcasts metadata (width/height/total pixels), and distributes pixel chunks across all `P` processes (handle remainder pixels cleanly when $N \bmod P \neq 0$, e.g., using variable-size scatter/gather).
-- **Stage 1 (Local Histogram + Reduction):** Each process computes a local 256-bin histogram on its chunk, then combines them into the global histogram via reduction (`Reduce` / `Allreduce`).
-- **Stages 2–4 (PMF, CDF, LUT):** Compute the 256-entry lookup table (either on root and broadcast, or identically on all ranks after `Allreduce`).
-- **Stage 5 (Local Mapping + Gather):** Each process remaps its local pixel chunk using the LUT, then root gathers the final equalized image and saves it.
+| Step | Sequential (`src/sequential/`) | OpenMP (`src/openmp/`) — Implemented | MPI (`src/mpi/`) |
+| :--- | :--- | :--- | :--- |
+| **Step 1: Count Intensities** | Single loop over all $N$ pixels incrementing `hist[pixel]` | `#pragma omp parallel` with thread-local `localHist[256]`, `#pragma omp for schedule(static)`, merged in `#pragma omp critical` | Root scatters pixel chunks (`MPI_Scatterv` for uneven $N \bmod P \neq 0$); each rank computes `localHist[256]`, combined via `MPI_Allreduce` (or `MPI_Reduce`) |
+| **Step 2: Probability** | Loop `0..255`: `prob[i] = hist[i] / N` | Sequential over 256 bins (faster than spawning threads for 256 iterations) | Computed identically on all ranks (after `MPI_Allreduce`) or on root |
+| **Step 3: Cumulative Prob.** | Prefix sum `0..255`: `cumProb[i] = cumProb[i-1] + prob[i]` | Sequential prefix sum over 256 bins (`double` precision) | Computed over 256 bins on all ranks (or root) |
+| **Step 4: Scale & Floor Round** | Loop `0..255`: `lut[i] = floor(cumProb[i] * M)` | Sequential over 256 bins (`M = 255` for grayscale, `M = 20` for 4×4 spec test) | Computed on all ranks (or broadcast `lut[256]` via `MPI_Bcast`) |
+| **Step 5: Output Image** | Single loop over all $N$ pixels: `out[i] = lut[in[i]]` | `#pragma omp parallel for schedule(static)` over all $N$ pixels | Each rank remaps its local chunk (`localOut[i] = lut[localIn[i]]`), root gathers full image via `MPI_Gatherv` |
 
 ---
 

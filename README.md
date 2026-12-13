@@ -27,7 +27,10 @@ Parallel-Histogram-Equalization/
 │   └── mpi/                      # Compulsory: MPI implementation
 ├── data/
 │   ├── input/                    # Grayscale test images (small -> extra-large)
-│   └── output/                   # Generated equalized images (ignored by git)
+│   └── output/
+│       ├── sequential/           # Sequential outputs (images/, histograms/, comparisons/)
+│       ├── openmp/               # OpenMP outputs (images/, histograms/, comparisons/)
+│       └── mpi/                  # MPI outputs (images/, histograms/, comparisons/)
 ├── benchmarks/
 │   ├── results/                  # Execution time tables / CSV logs
 │   └── charts/                   # Comparison plots (time, speedup, efficiency)

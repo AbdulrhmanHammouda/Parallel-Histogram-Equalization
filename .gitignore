@@ -13,9 +13,12 @@ out/
 *.lib
 *.a
 
-# Generated output images (keep folder tracked via .gitkeep)
-data/output/*
-!data/output/.gitkeep
+# Local dataset & generated outputs (10 curated showcase samples are force-tracked in git)
+data/input/*.png
+data/output/**/*.png
+data/output/**/*.pgm
+data/output/**/*.jpg
+data/output/**/*.bmp
 
 # IDE / Editor folders
 .vs/
