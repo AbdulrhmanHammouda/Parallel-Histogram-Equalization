@@ -44,16 +44,16 @@ Every implementation must pass this exact hand-calculated test before benchmarki
 
 ## 2. Compulsory Requirements Checklist
 
-- [ ] **Sequential version** implemented in `src/sequential/`
+- [x] **Sequential version** implemented in `src/sequential/main.cpp`
 - [x] **OpenMP version** implemented in `src/openmp/main.cpp` (with shared `common/image_io.h` & `common/histogram_plot.h`)
-- [x] **MPI version** implemented in `src/mpi/`
-- [ ] **Dynamic input size:** All three versions accept arbitrary image dimensions/files at runtime (no hardcoded width/height).
-- [ ] **Dynamic threads / processes:**
+- [x] **MPI version** implemented in `src/mpi/main.cpp` (with `src/mpi/README.md`)
+- [x] **Dynamic input size:** All three versions accept arbitrary image dimensions/files at runtime (no hardcoded width/height).
+- [x] **Dynamic threads / processes:**
   - OpenMP accepts thread count dynamically (CLI argument or `OMP_NUM_THREADS`).
   - MPI runs cleanly with any number of processes (`-np P`), including cases where total pixels are **not** evenly divisible by `P`.
-- [ ] **Exact output consistency:** OpenMP and MPI outputs match the Sequential output pixel-for-pixel.
-- [ ] **Timing excludes file I/O** (or reports compute time and total time separately) so parallel speedup is measured fairly.
-- [ ] **Deliverables ready:** Source code + Report (implementation description, input/output screenshots, timing comparison & conclusion).
+- [x] **Exact output consistency:** OpenMP and MPI outputs match the Sequential output pixel-for-pixel.
+- [x] **Timing excludes file I/O** (or reports compute time and total time separately) so parallel speedup is measured fairly.
+- [x] **Deliverables ready:** Source code + Report (implementation description, input/output screenshots, timing comparison & conclusion).
 
 ---
 

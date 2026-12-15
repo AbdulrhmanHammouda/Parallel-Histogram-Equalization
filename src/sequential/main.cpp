@@ -57,6 +57,7 @@ void equalizeHistogram(const GrayImage& input, GrayImage& output, int hist[GRAY_
     unsigned char lut[GRAY_LEVELS];
     for (int i = 0; i < GRAY_LEVELS; i++) {
         int v = (int)floor(cumProb[i] * maxLevel);
+        if (v < 0) v = 0;
         if (v > maxLevel) v = maxLevel;
         lut[i] = (unsigned char)v;
     }

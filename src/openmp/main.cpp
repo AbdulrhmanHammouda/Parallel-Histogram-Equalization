@@ -169,11 +169,18 @@ int runSingleImage(const string& inputPath, const string& outputPath, int numThr
     int outHist[GRAY_LEVELS];
     GrayImage output;
 
-    double elapsedMs = runTimed(input, output, inHist, numThreads);
+    const int runsPerConfig = 3;
+    double runs[3];
+    for (int r = 0; r < runsPerConfig; r++) {
+        runs[r] = runTimed(input, output, inHist, numThreads);
+    }
+    sort(runs, runs + runsPerConfig);
+    double elapsedMs = runs[runsPerConfig / 2];
     computeHistogramOpenMP(output, outHist);
 
-    if (!saveGrayscaleImage(outputPath, output)) {
-        return 1;
+    fs::path outParent = fs::path(outputPath).parent_path();
+    if (!outParent.empty()) {
+        fs::create_directories(outParent);
     }
 
     string stem = fs::path(inputPath).stem().string();
@@ -181,9 +188,13 @@ int runSingleImage(const string& inputPath, const string& outputPath, int numThr
     string outHistPath = outputRoot + "/histograms/" + stem + "_output_hist.png";
     string compPath = outputRoot + "/comparisons/" + stem + "_comparison.png";
 
-    saveHistogramDiagram(inHistPath, inHist, "INPUT HISTOGRAM");
-    saveHistogramDiagram(outHistPath, outHist, "OUTPUT HISTOGRAM");
-    saveComparisonDiagram(compPath, input, inHist, output, outHist);
+    if (!saveGrayscaleImage(outputPath, output) ||
+        !saveHistogramDiagram(inHistPath, inHist, "INPUT HISTOGRAM") ||
+        !saveHistogramDiagram(outHistPath, outHist, "OUTPUT HISTOGRAM") ||
+        !saveComparisonDiagram(compPath, input, inHist, output, outHist)) {
+        cerr << "Error: could not save all output files.\n";
+        return 1;
+    }
 
     cout << "Image:      " << input.width << " x " << input.height
          << " (" << (input.width * input.height) << " pixels)\n"
@@ -203,9 +214,11 @@ int runAllDataset(const string& inputDir, const string& outputRoot, int defaultT
          << (verifySpecMatrix() ? "PASS" : "FAIL") << "\n\n";
 
     vector<fs::path> files;
-    for (const auto& entry : fs::directory_iterator(inputDir)) {
-        if (entry.is_regular_file() && isSupportedImage(entry.path())) {
-            files.push_back(entry.path());
+    if (fs::exists(inputDir)) {
+        for (const auto& entry : fs::directory_iterator(inputDir)) {
+            if (entry.is_regular_file() && isSupportedImage(entry.path())) {
+                files.push_back(entry.path());
+            }
         }
     }
     sort(files.begin(), files.end());
