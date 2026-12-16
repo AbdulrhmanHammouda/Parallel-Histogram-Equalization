@@ -39,16 +39,13 @@ void countIntensities(const std::vector<unsigned char>& pixels, int histogram[GR
 }
 
 // Equalize an image using all processes. Every rank must call this function.
-// Only rank 0 needs a filled 'input', and only rank 0 gets the 'output'.
+// Only rank 0 needs a filled 'input' and an 'output' of the same size; only rank 0 gets the result.
 // 'histogram' receives the histogram of the full input image on every rank.
-void equalizeHistogramMPI(const GrayImage& input, GrayImage& output,
-                          int width, int height,
-                          int histogram[GRAY_LEVELS], int maxLevel = 255) {
+void equalizeHistogramMPI(const std::vector<unsigned char>& input, std::vector<unsigned char>& output,
+                          int totalPixels, int histogram[GRAY_LEVELS], int maxLevel) {
     int rank, numProcs;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &numProcs);
-
-    const int totalPixels = width * height;
 
     // ---- Scatter: decide how many pixels each rank gets and send them ------
     std::vector<int> counts(numProcs);   // pixels owned by each rank
@@ -63,7 +60,7 @@ void equalizeHistogramMPI(const GrayImage& input, GrayImage& output,
     }
 
     std::vector<unsigned char> localPixels(counts[rank]);
-    MPI_Scatterv(input.pixels.data(), counts.data(), offsets.data(), MPI_UNSIGNED_CHAR,
+    MPI_Scatterv(input.data(), counts.data(), offsets.data(), MPI_UNSIGNED_CHAR,
                  localPixels.data(), counts[rank], MPI_UNSIGNED_CHAR,
                  0, MPI_COMM_WORLD);
 
@@ -72,27 +69,14 @@ void equalizeHistogramMPI(const GrayImage& input, GrayImage& output,
     countIntensities(localPixels, localHist);
     MPI_Allreduce(localHist, histogram, GRAY_LEVELS, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
 
-    // ---- Step 2: probability of each intensity -----------------------------
-    double probability[GRAY_LEVELS];
-    for (int level = 0; level < GRAY_LEVELS; ++level) {
-        probability[level] = static_cast<double>(histogram[level]) / totalPixels;
-    }
-
-    // ---- Step 3: cumulative probability (running sum) ----------------------
-    double cumProb[GRAY_LEVELS];
-    double runningSum = 0.0;
-    for (int level = 0; level < GRAY_LEVELS; ++level) {
-        runningSum += probability[level];
-        cumProb[level] = runningSum;
-    }
-
-    // ---- Step 4: scale to the max intensity and round down -----------------
+    // ---- Steps 2-4: cumProb(i) = (pixels with intensity <= i) / totalPixels,
+    //      lut(i) = floor(cumProb(i) * maxLevel). Done in whole numbers so the
+    //      floor is exact and the last used level always gets cumProb = 1.
     unsigned char lut[GRAY_LEVELS];
+    long long cumCount = 0;
     for (int level = 0; level < GRAY_LEVELS; ++level) {
-        int mapped = static_cast<int>(std::floor(cumProb[level] * maxLevel));
-        if (mapped < 0) mapped = 0;                // guard against rounding error
-        if (mapped > maxLevel) mapped = maxLevel;
-        lut[level] = static_cast<unsigned char>(mapped);
+        cumCount += histogram[level];
+        lut[level] = static_cast<unsigned char>(cumCount * maxLevel / totalPixels);
     }
 
     // ---- Step 5: map this rank's pixels to their new intensities -----------
@@ -101,13 +85,8 @@ void equalizeHistogramMPI(const GrayImage& input, GrayImage& output,
     }
 
     // ---- Gather: collect all chunks back on rank 0 -------------------------
-    if (rank == 0) {
-        output.width = width;
-        output.height = height;
-        output.pixels.resize(totalPixels);
-    }
     MPI_Gatherv(localPixels.data(), counts[rank], MPI_UNSIGNED_CHAR,
-                output.pixels.data(), counts.data(), offsets.data(), MPI_UNSIGNED_CHAR,
+                output.data(), counts.data(), offsets.data(), MPI_UNSIGNED_CHAR,
                 0, MPI_COMM_WORLD);
 }
 
@@ -121,10 +100,11 @@ int runSpecCheck(int rank, int numProcs) {
                          7, 7, 8, 2,
                          3, 1, 2, 3,
                          5, 4, 6, 7};
+        result = sample;  // output has the same size as the input
     }
 
     int histogram[GRAY_LEVELS];
-    equalizeHistogramMPI(sample, result, 4, 4, histogram, 20);
+    equalizeHistogramMPI(sample.pixels, result.pixels, 16, histogram, 20);
 
     if (rank != 0) return 0;
 
@@ -155,14 +135,14 @@ int runSingleImage(const std::string& inputPath, const std::string& outputPath,
 
     // Rank 0 allocates the output image now, so the allocation is not timed
     if (rank == 0) {
-        output.pixels.resize(input.pixels.size());
+        output = input;  // same size as the input; the pixels get overwritten
     }
 
     // Wait for everyone, then time the algorithm only (no file I/O)
     int inHist[GRAY_LEVELS];
     MPI_Barrier(MPI_COMM_WORLD);
     double startTime = MPI_Wtime();
-    equalizeHistogramMPI(input, output, size[0], size[1], inHist);
+    equalizeHistogramMPI(input.pixels, output.pixels, size[0] * size[1], inHist, 255);
     double elapsedMs = (MPI_Wtime() - startTime) * 1000.0;
 
     if (rank != 0) return 0;
