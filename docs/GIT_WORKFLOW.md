@@ -40,6 +40,6 @@ Never commit directly to `main` once initial setup is pushed. Create a dedicated
 ## 3. Rules to Avoid Repo Issues
 
 - **Do NOT commit compiled binaries** (`.exe`, `.o`, `.obj`, `build/`) — `.gitignore` already excludes them.
-- **Do NOT commit huge output images** inside `data/output/` — keep only curated sample screenshots inside `report/screenshots/`.
+- **Do NOT commit huge output images.** Only the 10 curated samples in `data/output/` (per approach) and the report screenshots in `report/screenshots/` are tracked; large benchmark outputs stay local.
 - **Keep `common/` changes coordinated** — if someone updates a shared header or I/O helper, notify the team and merge `feat/common-io` into `main` first so everyone can rebase/merge from `main`.
 - **Test before merging:** Every PR touching `src/openmp/` or `src/mpi/` should verify that output matches `src/sequential/`.

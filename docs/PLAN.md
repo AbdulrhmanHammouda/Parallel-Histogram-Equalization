@@ -78,17 +78,19 @@ To satisfy the course requirements (**dynamic input sizes**, **variety of inputs
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Tiny (Unit Test)** | In-memory 4×4 Matrix | Project Spec | `4 × 4` | `16` | Exact 5-step hand-verified spec test (`1..8 → 1..20`) |
 | **Spec Portrait** | `00_einstein.png` | Project Spec / User Upload | `227 × 222` | `0.05M` | Flagship visual before/after comparison for report |
-| **Small** | `01_clock_256x256.png` | USC-SIPI (`5.1.12`) | `256 × 256` | `0.07M` | Small-input parallel startup overhead check |
-| **Small** | `02_couple_512x512.png` | USC-SIPI (`5.2.08`) | `512 × 512` | `0.26M` | Classic 512×512 academic baseline |
-| **Small-Med** | `03_man_1024x1024.png` | USC-SIPI (`5.3.01`) | `1024 × 1024` | `1.05M` | Crossover point from overhead to speedup |
+| **Small** | `01b_moon_256x256.png` | USC-SIPI | `256 × 256` | `0.07M` | Small-input parallel startup overhead check |
+| **Small** | `02d_truck_512x512.png` | USC-SIPI | `512 × 512` | `0.26M` | Classic 512×512 academic baseline |
+| **Small** | `02e_boat_512x512.png` | USC-SIPI | `512 × 512` | `0.26M` | Classic 512×512 academic baseline |
+| **Small-Med** | `03c_airplane_u2_1024x1024.png` | USC-SIPI | `1024 × 1024` | `1.05M` | Crossover point from overhead to speedup |
 | **Medium** | `04_flower_2268x1512.png` | imagecompression.info | `2268 × 1512` | `3.43M` | Low-contrast real-world HD/2K workload |
-| **Medium** | `05_leaves_3008x2000.png` | imagecompression.info | `3008 × 2000` | `6.02M` | High-res real-world workload |
+| **Medium** | `05b_cathedral_2000x3008.png` | imagecompression.info | `2000 × 3008` | `6.02M` | Dark, low-contrast high-res image |
+| **Medium** | `05f_artificial_3072x2048.png` | imagecompression.info | `3072 × 2048` | `6.29M` | Synthetic image with flat regions |
 | **Large (Low Contrast)** | `06_nightshot_3136x2352.png` | imagecompression.info | `3136 × 2352` | `7.38M` | Strong visual before/after for report screenshots |
-| **Large (Odd Dims)** | `07_bridge_2749x4049.png` | imagecompression.info | `2749 × 4049` | `11.13M` | Odd dimensions to stress uneven MPI scatter/gather |
-| **Extra-Large** | `08_big_tree_6088x4550.png` | imagecompression.info | `6088 × 4550` | `27.70M` | High-load scalability benchmark |
-| **Mega-Scale** | `09_big_building_7216x5412.png` | imagecompression.info | `7216 × 5412` | `39.05M` | Peak speedup & memory-bandwidth benchmark |
+| **Large** | `07b_spider_web_4256x2848.png` | imagecompression.info | `4256 × 2848` | `12.12M` | Large high-res workload |
+| **Extra-Large** | `08_big_tree_6088x4550.png` | imagecompression.info | `6088 × 4550` | `27.70M` | High-load scalability benchmark (local only, too big for Git) |
+| **Mega-Scale** | `09_big_building_7216x5412.png` | imagecompression.info | `7216 × 5412` | `39.05M` | Peak speedup & memory-bandwidth benchmark (local only, too big for Git) |
 
-> **Storage Note:** Downloaded images are stored as unified 8-bit grayscale PNGs in `data/input/`. Each algorithm writes its outputs into its own divided folder (`data/output/sequential/`, `data/output/openmp/`, `data/output/mpi/`), each containing `images/`, `histograms/`, and `comparisons/`. Ten curated showcase samples (inputs + all three OpenMP output types) are tracked in Git; the remaining large benchmark images remain local.
+> **Storage Note:** Downloaded images are stored as unified 8-bit grayscale PNGs in `data/input/`. Each algorithm writes its outputs into its own divided folder (`data/output/sequential/`, `data/output/openmp/`, `data/output/mpi/`), each containing `images/`, `histograms/`, and `comparisons/`. Ten curated showcase samples (inputs + the outputs of all three versions) are tracked in Git; the remaining large benchmark images remain local.
 
 ---
 
