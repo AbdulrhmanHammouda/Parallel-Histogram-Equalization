@@ -1,0 +1,8 @@
+CPU: AMD Ryzen 7 7435HS
+Cores: 8 physical, 16 logical
+RAM: 15.7 GB
+OS: Microsoft Windows 11 Home
+Compiler: g++ (GCC) 16.2.0
+Flags: -O3 -std=c++17 (same for all three versions)
+Method: 3 interleaved rounds (Sequential -> OpenMP -> MPI). Sequential: 3x3=9 runs, OpenMP: 3x3=9 runs, MPI: 3x2=6 runs. Final time = median.
+Date: 2026-12-15 11:58
