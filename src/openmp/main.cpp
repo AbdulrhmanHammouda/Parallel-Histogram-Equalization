@@ -74,27 +74,13 @@ void equalizeHistogramOpenMP(const GrayImage& input,
     // Step 1: Count total number of pixels for each intensity (parallel)
     computeHistogramOpenMP(input, inputHist);
 
-    // Step 2: Calculate probability of each intensity (no.pixels / Total No. of pixels)
-    double probability[GRAY_LEVELS] = {0.0};
+    // Steps 2-4: cumProb(i) = (pixels with intensity <= i) / totalPixels,
+    // lut(i) = floor(cumProb(i) * maxLevel), in whole numbers so the floor is exact
+    unsigned char lut[GRAY_LEVELS];
+    long long cumCount = 0;
     for (int i = 0; i < GRAY_LEVELS; i++) {
-        probability[i] = (double)inputHist[i] / (double)totalPixels;
-    }
-
-    // Step 3: Calculate cumulative probability (prefix sum)
-    double cumProb[GRAY_LEVELS] = {0.0};
-    double runningSum = 0.0;
-    for (int i = 0; i < GRAY_LEVELS; i++) {
-        runningSum += probability[i];
-        cumProb[i] = runningSum;
-    }
-
-    // Step 4: Multiply cumulative probability by target max intensity and floor round
-    unsigned char lut[GRAY_LEVELS] = {0};
-    for (int i = 0; i < GRAY_LEVELS; i++) {
-        int mapped = (int)floor(cumProb[i] * (double)maxLevel);
-        if (mapped < 0) mapped = 0;
-        if (mapped > maxLevel) mapped = maxLevel;
-        lut[i] = (unsigned char)mapped;
+        cumCount += inputHist[i];
+        lut[i] = (unsigned char)(cumCount * maxLevel / totalPixels);
     }
 
     // Step 5: Map every pixel in the input image to its new intensity (parallel)

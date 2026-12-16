@@ -40,26 +40,13 @@ void equalizeHistogram(const GrayImage& input, GrayImage& output, int hist[GRAY_
     // step 1: count pixels of each intensity
     computeHistogram(input, hist);
 
-    // step 2: probability of each intensity
-    double prob[GRAY_LEVELS];
-    for (int i = 0; i < GRAY_LEVELS; i++)
-        prob[i] = (double)hist[i] / total;
-
-    // step 3: cumulative probability
-    double cumProb[GRAY_LEVELS];
-    double sum = 0.0;
-    for (int i = 0; i < GRAY_LEVELS; i++) {
-        sum += prob[i];
-        cumProb[i] = sum;
-    }
-
-    // step 4: scale to max level and floor
+    // steps 2-4: cumProb(i) = (pixels with intensity <= i) / total,
+    // lut(i) = floor(cumProb(i) * maxLevel), in whole numbers so the floor is exact
     unsigned char lut[GRAY_LEVELS];
+    long long cumCount = 0;
     for (int i = 0; i < GRAY_LEVELS; i++) {
-        int v = (int)floor(cumProb[i] * maxLevel);
-        if (v < 0) v = 0;
-        if (v > maxLevel) v = maxLevel;
-        lut[i] = (unsigned char)v;
+        cumCount += hist[i];
+        lut[i] = (unsigned char)(cumCount * maxLevel / total);
     }
 
     // step 5: map every pixel to its new value
