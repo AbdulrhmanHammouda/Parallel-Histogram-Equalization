@@ -15,16 +15,15 @@ Images are loaded and saved using the shared team header `common/image_io.h` (st
 | :--- | :--- | :--- |
 | `GrayImage` | `width`, `height`, `vector<unsigned char> pixels` | The image stored as a flat 1D array of N = W x H gray values (0..255) |
 | `hist[256]` | `int` | Number of pixels for each intensity |
-| `prob[256]` | `double` | Probability of each intensity |
-| `cumProb[256]` | `double` | Cumulative probability |
+| `cumCount` | `long long` | Running count of pixels with intensity <= i |
 | `lut[256]` | `unsigned char` | Lookup table: old intensity -> new intensity |
 
 ## Algorithm (the 5 steps from the project description)
 
 1. **Count pixel intensities:** one loop over all N pixels, `hist[pixel]++`.
-2. **Probability:** for every intensity i, `prob[i] = hist[i] / N`.
-3. **Cumulative probability:** running sum, `cumProb[i] = cumProb[i-1] + prob[i]`.
-4. **Scale and floor:** `lut[i] = floor(cumProb[i] * 255)` (255 is the max gray level).
+2. **Probability:** `p(i) = hist[i] / N`.
+3. **Cumulative probability:** `cumProb(i) = p(0) + ... + p(i) = cumCount / N`, where `cumCount` is a running sum of `hist`.
+4. **Scale and floor:** `lut[i] = floor(cumProb(i) * 255)`, computed as `cumCount * 255 / N` in whole numbers so the floor is exact. (Adding up decimal probabilities left the last cumProb at 0.99999… on some images, so the brightest pixels became 254 instead of 255.)
 5. **Output image:** one loop over all N pixels, `out[i] = lut[in[i]]`.
 
 Steps 1 and 5 loop over all N pixels. Steps 2, 3 and 4 only loop over 256 values, so almost all of the work is in steps 1 and 5. That is why these two steps are the ones parallelized in OpenMP and MPI.
