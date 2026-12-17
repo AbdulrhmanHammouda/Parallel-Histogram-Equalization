@@ -1,58 +1,71 @@
-# Project #4: Parallel Histogram Equalization of Grayscale Images
+# Parallel Histogram Equalization of Grayscale Images (HPC Project #4)
 
-Repository for the HPC course project implementing **Histogram Equalization of Grayscale Images** using three compulsory approaches:
+C++ implementations of 8-bit grayscale histogram equalization (`0..255`) using **Sequential**, **OpenMP**, and **MPI**, supporting dynamic image sizes and dynamic thread/process counts.
 
-1. **Sequential** (baseline & correctness reference)
-2. **OpenMP** (shared-memory parallelism with dynamic thread count & dynamic input size)
-3. **MPI** (distributed-memory parallelism with dynamic process/node count & dynamic input size)
-
-> **Academic Integrity Notice:** All source code in this repository must be authored originally by our team members.
+**Team Members:**
+- Abdulrahman Wael Maher (`23p0155`)
+- Ahmed Hossam Abdullah (`23p0109`)
+- Marwan Wagih Mohamed (`23p0247`)
+- Seif Amjad (`23p0145`)
+- Kareem Ahmed Talat (`23p0225`)
 
 ---
 
-## Repository Structure
+## Build (from repository root)
 
-```text
-Parallel-Histogram-Equalization/
-├── .gitignore
-├── README.md
-├── docs/
-│   ├── PLAN.md                   # Milestones (Dec 11–19), roles, and design checklist
-│   ├── GIT_WORKFLOW.md           # Branching, PR, and collaboration rules
-│   └── BENCHMARK_CHECKLIST.md    # Test matrix (image sizes, threads, processes, metrics)
-├── common/                       # Shared image I/O template/library, shared headers & helpers
-├── src/
-│   ├── sequential/               # Compulsory: Sequential implementation
-│   ├── openmp/                   # Compulsory: OpenMP implementation
-│   └── mpi/                      # Compulsory: MPI implementation
-├── data/
-│   ├── input/                    # Grayscale test images (small -> extra-large)
-│   └── output/
-│       ├── sequential/           # Sequential outputs (images/, histograms/, comparisons/)
-│       ├── openmp/               # OpenMP outputs (images/, histograms/, comparisons/)
-│       └── mpi/                  # MPI outputs (images/, histograms/, comparisons/)
-├── benchmarks/
-│   ├── results/                  # Execution time tables / CSV logs
-│   └── charts/                   # Comparison plots (time, speedup, efficiency)
-└── report/
-    ├── REPORT_OUTLINE.md         # Structure matching all course report requirements
-    └── screenshots/              # Input/output images and histograms for the report
+```powershell
+# 1. Sequential
+g++ -std=c++17 -O3 src/sequential/main.cpp -o build/hist_seq.exe
+
+# 2. OpenMP
+g++ -std=c++17 -O3 -fopenmp src/openmp/main.cpp -o build/hist_omp.exe
+
+# 3. MPI (Windows with MS-MPI + g++)
+g++ -std=c++17 -O3 src/mpi/main.cpp -I"$($env:MSMPI_INC)." -L"$($env:MSMPI_LIB64)." -lmsmpi -o build/hist_mpi.exe
+```
+
+*(On Linux/WSL for MPI: `mpic++ -std=c++17 -O3 src/mpi/main.cpp -o build/hist_mpi`)*
+
+---
+
+## Run
+
+### 1. Sequential
+```powershell
+# Single image
+./build/hist_seq.exe data/input/00_einstein.png data/output/sequential/images/00_einstein.png
+
+# Batch mode (4x4 check + all images in data/input/)
+./build/hist_seq.exe
+```
+
+### 2. OpenMP (dynamic thread count)
+```powershell
+# Single image: <input> <output> [num_threads]
+./build/hist_omp.exe data/input/00_einstein.png data/output/openmp/images/00_einstein.png 4
+
+# Batch mode (4x4 check + all images in data/input/ across 1, 2, 4, 8 threads)
+./build/hist_omp.exe
+```
+
+### 3. MPI (dynamic process count)
+```powershell
+# Single image: mpiexec -n <num_processes> ... <input> <output>
+mpiexec -n 4 ./build/hist_mpi.exe data/input/00_einstein.png data/output/mpi/images/00_einstein.png
+
+# 4x4 spec check (works with any number of processes)
+mpiexec -n 5 ./build/hist_mpi.exe
+```
+
+### Verify Identical Output Across All 3
+```powershell
+Get-FileHash data/output/sequential/images/00_einstein.png, data/output/openmp/images/00_einstein.png, data/output/mpi/images/00_einstein.png
 ```
 
 ---
 
-## Key Deadlines
+## Outputs & Report
 
-| Milestone | Date |
-| :--- | :--- |
-| **Project LMS Submission** | **19/12/2026 — 11:59 PM** |
-| **Project Discussions Start** | **20/12/2026** (slots TBA) |
-
----
-
-## Quick Links for Team Members
-
-- Read the full schedule and task breakdown: [docs/PLAN.md](docs/PLAN.md)
-- Read the Git branching & collaboration guide before pushing: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md)
-- Follow the test & timing checklist: [docs/BENCHMARK_CHECKLIST.md](docs/BENCHMARK_CHECKLIST.md)
-- Draft the final submission report using: [report/REPORT_OUTLINE.md](report/REPORT_OUTLINE.md)
+- Equalized images, histograms, and 2x2 comparisons are saved under `data/output/{sequential,openmp,mpi}/`.
+- Benchmark tables and charts are in `benchmarks/results/` and `benchmarks/charts/`.
+- Final report: [report/HPC_Project4_Report.pdf](report/HPC_Project4_Report.pdf)
