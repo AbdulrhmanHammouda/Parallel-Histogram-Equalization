@@ -2,12 +2,7 @@
 
 C++ implementations of 8-bit grayscale histogram equalization (`0..255`) using **Sequential**, **OpenMP**, and **MPI**, supporting dynamic image sizes and dynamic thread/process counts.
 
-**Team Members:**
-- Abdulrahman Wael Maher (`23p0155`)
-- Ahmed Hossam Abdullah (`23p0109`)
-- Marwan Wagih Mohamed (`23p0247`)
-- Seif Amjad (`23p0145`)
-- Kareem Ahmed Talat (`23p0225`)
+
 
 ---
 
